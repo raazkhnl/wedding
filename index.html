@@ -2171,20 +2171,39 @@
 
 			const STORAGE_KEY = "chiran_nirmala_rsvps_v1";
 			const NAME_KEY = "chiran_nirmala_last_name_v1";
+			const DEFAULT_RSVP = {
+				id: "raaz-khanal-panthi-family",
+				name: "RaaZ Khanal (Panthi Family)",
+				status: "attending",
+				guests: 1,
+				events: ["Janti Prasthan (Mangsir 25)", "Pritibhoj (Mangsir 26)"],
+				message:
+					"शुभविवाहको लाखौँ लाख शुभकामना दाइ–भाउजू! ❤️ नवजीवनको यो सुन्दर सुरुवात सधैँ माया, विश्वास, खुसी र आपसी समझदारीले भरिपूर्ण रहोस्। सुखी एवं सफल दाम्पत्य जीवनको हार्दिक मंगलमय शुभकामना! 💐❤️ R💖N",
+				createdAt: "2026-12-07T03:53:00+05:45",
+			};
 
 			function loadRsvps() {
+				state.rsvps = [];
 				try {
 					const raw = localStorage.getItem(STORAGE_KEY);
 					if (raw) {
 						const parsed = JSON.parse(raw);
-						if (Array.isArray(parsed)) state.rsvps = parsed;
+						if (Array.isArray(parsed)) {
+							state.rsvps = parsed.filter(
+								(entry) =>
+									entry &&
+									entry.id !== DEFAULT_RSVP.id &&
+									entry.name !== DEFAULT_RSVP.name,
+							);
+						}
 					}
+					state.rsvps.unshift({ ...DEFAULT_RSVP });
 					const savedName = localStorage.getItem(NAME_KEY);
 					if (savedName) {
 						document.getElementById("guest-name").value = savedName;
 					}
 				} catch (e) {
-					/* sandbox-safe fallback */
+					state.rsvps = [{ ...DEFAULT_RSVP }];
 				}
 			}
 
@@ -2518,10 +2537,15 @@
 				}
 				empty.classList.add("hidden");
 
-				filtered
+				const pinned = filtered.filter(
+					(entry) => entry.id === DEFAULT_RSVP.id,
+				);
+				const others = filtered
+					.filter((entry) => entry.id !== DEFAULT_RSVP.id)
 					.slice()
-					.reverse()
-					.forEach((entry) => {
+					.reverse();
+
+				pinned.concat(others).forEach((entry) => {
 						const card = document.createElement("div");
 						card.className =
 							"blessing-card rounded-2xl border border-gold-500/30 bg-ivory-100 p-3.5 text-xs";
@@ -2529,12 +2553,15 @@
 							entry.status === "attending"
 								? `<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">Attending (${entry.guests})</span>`
 								: `<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">Blessings</span>`;
-						const timeStr = entry.createdAt
-							? new Date(entry.createdAt).toLocaleTimeString([], {
+						const timeStr =
+							entry.id === DEFAULT_RSVP.id
+								? "03:53 AM"
+								: entry.createdAt
+									? new Date(entry.createdAt).toLocaleTimeString([], {
 									hour: "2-digit",
 									minute: "2-digit",
 								})
-							: "";
+									: "";
 						const safeName = document.createElement("span");
 						safeName.textContent = entry.name;
 						const safeMsg = document.createElement("p");
